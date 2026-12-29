@@ -43,10 +43,13 @@ async function openEditor(){
  await load(token);if(!data){data=sample();data.products.forEach(p=>{p.visible=p.offer=false;p.price=0});$('#info').textContent='Primeiro acesso. Preencha o preço e marque Exibir para cada produto disponível.'}else $('#info').hidden=true;
  $('#login').hidden=true;$('#out').hidden=demo;$('#editor').hidden=false;$('#warning').hidden=!demo;
  if(demo)$('#save').textContent='Salvar teste';
- for(let k of ['start','end','phone']){let t=$('#'+k);t.value=data[k];t.oninput=()=>{data[k]=t.value;changed()}}
+ for(let k of ['start','end','phone','community']){let t=$('#'+k);t.value=data[k]||"";t.oninput=()=>{data[k]=t.value;changed()}}
  $('#rows').replaceChildren(...data.products.map(row));statusText(selected().length+' no encarte')
 }
 function validate(){
+ const field=$('#community');data.community=field.value.trim();
+ field.setCustomValidity(!data.community||invite(data.community)?'':'Cole o convite https://chat.whatsapp.com/… da comunidade.');
+
  if(busy){alert('Aguarde o carregamento da foto.');return false}
  for(const el of document.querySelectorAll('#rows .panel')){
  let t=el.querySelector('[data-k=price]'),p=data.products[[...$('#rows').children].indexOf(el)];
@@ -72,6 +75,12 @@ $('#editor').onsubmit=async e=>{
  const result=await api('/rest/v1/feira?id=eq.1&versao=eq.'+rev,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({dados:data,versao:rev+1})},token);
  if(!result.length)throw Error('Sem permissão ou catálogo alterado em outro aparelho. Recarregue antes de editar.');
  rev++
+ if(data.community){
+  try{
+   const [fresh]=await api('/rest/v1/vitrine?select=dados');
+   if(fresh?.dados?.community!==data.community){dirty=false;statusText('Preços publicados. Para exibir o convite, execute comunidade.sql no Supabase.');return}
+  }catch{dirty=false;statusText('Preços publicados. Confira o convite na vitrine.');return}
+ }
  }
  dirty=false;statusText(demo?'Teste salvo neste navegador.':'Publicado! '+(live()?'Confira no site.':'Preços fora da validade atual.'))
  }catch(err){statusText(err.message)}finally{$('fieldset').disabled=false}

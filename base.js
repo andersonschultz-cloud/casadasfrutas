@@ -5,6 +5,9 @@ const cats=['Frutas','Verduras','Legumes'], units=['kg','un','bandeja','maço','
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const money=n=>'R$ '+(n/100).toFixed(2).replace('.',','),date=s=>s.split('-').reverse().join('/');
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});
+function invite(url){
+ return typeof url==='string'&&/^https:\/\/chat\.whatsapp\.com\/[a-zA-Z0-9_-]{10,80}\/?(?:\?[^\s]*)?$/.test(url)?url:''
+}
 function sample(){
  let end=new Date(today()+'T12:00Z');end.setUTCDate(end.getUTCDate()+6);
  return {start:today(),end:end.toISOString().slice(0,10),phone:'',products:names.map((name,i)=>({id:String(i),name,img:i,cat:cats[[0,0,2,0,1,2,0,0,0,2,0,1,0,2,0,2][i]],unit:i===1?'bandeja':[4,11].includes(i)?'un':'kg',price:[399,799,499,299,249,349,999,699,549,399,349,499,249,399,599,379][i],offer:i<6,visible:true}))}
@@ -35,27 +38,28 @@ function flyer(){
  q('select').onchange=draw;q('#prev').onclick=()=>{page--;draw()};q('#next').onclick=()=>{page++;draw()};
  q('#share').onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')alert('Use Baixar PNG.')}};
  async function draw(){
- const id=++seq,c=document.createElement('canvas'),H=c.height=+q('select').value,W=c.width=1080,x=c.getContext('2d'),green='#10472f',yellow='#ffda56',long=H>1400;
+ const id=++seq,c=document.createElement('canvas'),H=c.height=+q('select').value,W=c.width=1080,x=c.getContext('2d'),green='#4b129c',yellow='#d7ff67',long=H>1400;
  q('b').textContent=(page+1)+' de '+total;q('#prev').disabled=!page;q('#next').disabled=page===total-1;q('a').hidden=q('#share').hidden=true;
  const block=(color,l,t,w,h,r=0)=>{x.fillStyle=color;x.beginPath();x.roundRect(l,t,w,h,r);x.fill()};
- const line=(txt,y,size,color='white',cx=540,max=980,font='Arial')=>{x.fillStyle=color;x.font='bold '+size+'px '+font;x.textAlign='center';x.fillText(txt,cx,y,max)};
- block(green,0,0,W,H);const top=long?205:68;
+ const line=(txt,y,size,color='white',cx=540,max=980,font='Manrope, Arial')=>{x.fillStyle=color;x.font='bold '+size+'px '+font;x.textAlign='center';x.fillText(txt,cx,y,max)};
+ block(green,0,0,W,H);const top=long?190:55;
  line('C A S A   D A S   F R U T A S',top,32,yellow);
- line('Ofertas da semana',top+94,95,'#fff6e5',540,970,'Georgia');
- line((demo?'DEMONSTRAÇÃO  •  ':'')+date(data.start)+' a '+date(data.end),top+150,34,yellow);
- const part=products.slice(page*6,page*6+6),rows=Math.ceil(part.length/2),height=(H-top-(long?490:365))/rows;
+ line('Ofertas da semana',top+90,88,'#fff6e5',540,970,'Manrope, Arial');
+ line((demo?'DEMONSTRAÇÃO  •  ':'')+'Gerado em '+date(today()),top+143,32,yellow);
+ line('Ofertas de '+date(data.start)+' a '+date(data.end),top+180,28);
+ const part=products.slice(page*6,page*6+6),rows=Math.ceil(part.length/2),height=(H-top-(long?530:402))/rows;
  try{await Promise.all(part.map(async(p,i)=>{
  const im=new Image();im.src=picture(p);await im.decode();
- const cx=part.length%2&&i===part.length-1?540:289+i%2*502,y=top+186+Math.floor(i/2)*height;
+ const cx=part.length%2&&i===part.length-1?540:289+i%2*502,y=top+221+Math.floor(i/2)*height;
  block('#fffdf8',cx-240,y,480,height-20,32);
  const size=Math.min(height-150,410);x.drawImage(im,cx-size/2,y+(height-146-size)/2,size,size);
  line(p.name,y+height-105,40,green,cx,440);
- line(money(p.price)+' / '+p.unit,y+height-46,52,'#be400e',cx,438);
+ line(money(p.price)+' / '+p.unit,y+height-46,52,'#5912b6',cx,438);
  }));const base=H-(long?230:110);
  line('Rua Lins do Rego, 190 • Harmonia, Canoas',base,34);
  line('@casa.dasfruttas'+(data.phone?'   •   '+data.phone:''),base+44,31,yellow);
- line('Enquanto durarem os estoques. Imagens ilustrativas.',base+83,25);
- c.toBlob(blob=>{if(seq!==id||!d.open)return;URL.revokeObjectURL(url);url=URL.createObjectURL(blob);q('img').src=q('a').href=url;q('a').download='ofertas-'+data.start+'-'+(page+1)+'.png';file=new File([blob],q('a').download,{type:'image/png'});q('a').hidden=false;q('#share').hidden=!navigator.canShare?.({files:[file]})})
+ line('Preços válidos enquanto durarem os estoques.',base+83,30);
+ c.toBlob(blob=>{if(seq!==id||!d.open)return;URL.revokeObjectURL(url);url=URL.createObjectURL(blob);q('img').src=q('a').href=url;q('a').download='ofertas-'+today()+'-'+(page+1)+'.png';file=new File([blob],q('a').download,{type:'image/png'});q('a').hidden=false;q('#share').hidden=!navigator.canShare?.({files:[file]})})
  }catch{alert('Imagem indisponível. Abra o site por um servidor HTTP e confira as fotos.')}
  }draw()
 }

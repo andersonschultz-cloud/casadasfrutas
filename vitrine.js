@@ -1,6 +1,8 @@
 let cat='Tudo',bag=new Set(JSON.parse(localStorage.getItem(localKey+'lista')||'[]'));
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function render(){
+ const url=invite(data.community);$('#club').hidden=!url;
+ document.querySelectorAll('.join').forEach(a=>{a.hidden=!url;if(url)a.href=url;else a.removeAttribute('href')});
  const products=data.products.filter(p=>p.visible),promo=live()&&selected().length;
  $('#fly').hidden=!promo;$('#fly').onclick=flyer;
  $('#ofertas h2').textContent=promo?'Ofertas da semana':'Na nossa banca';
@@ -17,7 +19,32 @@ function render(){
  if(data.phone&&!demo)$('#items').insertAdjacentHTML('beforeend',' <a class="btn" href="https://wa.me/55'+data.phone.replace(/\D/g,'')+'?text='+encodeURIComponent('Olá! Pode confirmar a disponibilidade?\n'+msg)+'">WhatsApp</a>')
  }
 }
-$('#grid').onclick=$('#items').onclick=e=>{let id=e.target.dataset.id;if(!id)return;bag.has(id)?bag.delete(id):bag.add(id);localStorage.setItem(localKey+'lista',JSON.stringify([...bag]));render()};
+$('#grid').onclick=$('#items').onclick=e=>{let id=e.target.dataset.id;if(!id)return;if(bag.has(id))bag.delete(id);else{bag.add(id);toss(e.target.closest('article').querySelector('img'))}localStorage.setItem(localKey+'lista',JSON.stringify([...bag]));render()};
 $('#lista').onclick=()=>$('#bag').showModal();$('#search').oninput=()=>data&&render();
-async function refresh(){try{await load();if(!data){$('#dates').textContent='Em breve, novas ofertas. Acompanhe pelo Instagram.';$('.filters').hidden=true;return}$('.filters').hidden=false;render()}catch{if(data)render();$('#dates').textContent='Falha ao atualizar. Confirme os valores com a loja.'}}
-refresh();setInterval(()=>{if(!document.hidden)refresh()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+
+const quiet=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function toss(img){
+ if(quiet())return;
+ const from=img.getBoundingClientRect(),to=$('#lista').getBoundingClientRect(),f=img.cloneNode();
+ f.className='flying';document.body.append(f);
+ let x=from.x+from.width/2-30,y=from.y+from.height/2-30;
+ f.animate([{transform:'translate('+x+'px,'+y+'px)'},{transform:'translate('+((x+to.x)/2)+'px,'+(y-105)+'px) rotate(25deg)',offset:.35},{transform:'translate('+(to.right-55)+'px,'+(to.top-10)+'px) scale(.25)',opacity:.35}],{duration:610,easing:'ease-in-out'}).onfinish=()=>{f.remove();$('#lista').animate([{scale:1},{scale:1.07},{scale:1}],{duration:280})}
+}
+const scene=$('.scene');
+function fillScene(){
+ if(quiet())return;
+ scene.querySelectorAll('.piece').forEach((el,i)=>{
+ el.getAnimations().forEach(a=>a.cancel());
+ el.animate([{translate:(i%2?65:-55)+'% -230%',rotate:(i%2?33:-30)+'deg',opacity:0,easing:'ease-in'},{opacity:1,offset:.18,easing:'ease-in'},{translate:'0 0',rotate:'0deg',offset:.72,easing:'ease-out'},{translate:'0 -7%',offset:.84,easing:'ease-in'},{translate:'0 0',opacity:1}],{delay:i*220,duration:820,fill:'backwards'})
+ })
+}
+scene.onclick=fillScene;fillScene();
+let loaded=false,lastDay='';
+async function refresh(){
+ try{
+ await load();loaded=true;lastDay=today();signal(demo?'demo':'ok');
+ if(!data){$('#ofertas h2').textContent='Estamos preparando a banca';$('#dates').textContent='Em breve, as ofertas vão aparecer aqui. Enquanto isso, acompanhe @casa.dasfruttas no Instagram.';$('.filters').hidden=true;$('#grid').innerHTML='';$('#fly').hidden=true;return}
+ $('.filters').hidden=false;render()
+ }catch{loaded=false;signal(navigator.onLine?'fail':'off');if(data)render();$('#dates').textContent='Falha ao atualizar. Confirme os valores com a loja.'}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&demo)refresh()});
